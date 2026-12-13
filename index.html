@@ -36,7 +36,6 @@
       --bg-card-hover: #192234;
       --border-card: #1f2937;
       --accent: #6366f1;
-      --accent-soft: rgba(99, 102, 241, 0.14);
     }
 
     body {
@@ -252,16 +251,17 @@
       </div>
     </section>
 
-    <!-- SECTION 2: Live Headlines -->
+    <!-- SECTION 2: Live Headlines (Local, Market & World Tabs) -->
     <section id="secNews" class="app-card density-pad rounded-xl p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <h2 class="text-sm sm:text-base font-semibold text-white">Live Headlines</h2>
-          <span id="newsSourceBadge" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-mono">Market Feed</span>
+          <span id="newsSourceBadge" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-mono">Erie Local</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs">
-          <button onclick="setNewsCategory('market')" id="newsTabMarket" class="px-2.5 py-1 rounded accent-btn text-white font-medium cursor-pointer">Market</button>
+          <button onclick="setNewsCategory('local')" id="newsTabLocal" class="px-2.5 py-1 rounded accent-btn text-white font-medium cursor-pointer">Local</button>
+          <button onclick="setNewsCategory('market')" id="newsTabMarket" class="px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer">Market</button>
           <button onclick="setNewsCategory('general')" id="newsTabGeneral" class="px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer">World / Top</button>
           <button onclick="fetchLiveNews()" class="p-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer" title="Refresh News">↻</button>
         </div>
@@ -488,7 +488,7 @@
       <!-- Modal Tabs -->
       <div class="flex gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800 text-xs mb-4">
         <button type="button" onclick="switchSettingsTab('appearance')" id="tabBtnAppearance" class="flex-1 py-1.5 rounded accent-btn text-white font-medium cursor-pointer">Appearance & Layout</button>
-        <button type="button" onclick="switchSettingsTab('feeds')" id="tabBtnFeeds" class="flex-1 py-1.5 rounded text-gray-400 hover:text-white cursor-pointer">Market API & Weather</button>
+        <button type="button" onclick="switchSettingsTab('feeds')" id="tabBtnFeeds" class="flex-1 py-1.5 rounded text-gray-400 hover:text-white cursor-pointer">Market API, Weather & News</button>
       </div>
 
       <!-- TAB A: Appearance & Layout Customization -->
@@ -554,7 +554,7 @@
       <!-- TAB B: Market API, Weather & News Feeds -->
       <div id="settingsTabFeeds" class="hidden space-y-4">
         <p class="text-xs text-gray-400 leading-relaxed">
-          Connect a free <a href="https://finnhub.io/" target="_blank" class="accent-text underline">Finnhub.io</a> API key to stream real stock/ETF quotes and market news. Without a key, prices stay pinned to your latest snapshot/edits without fake fluctuations.
+          Connect a free <a href="https://finnhub.io/" target="_blank" class="accent-text underline">Finnhub.io</a> API key to stream real stock/ETF quotes and market news. Local news defaults to <strong>Erie, PA</strong> (or follows your custom city).
         </p>
 
         <div>
@@ -573,7 +573,7 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-gray-400 mb-1">Weather Location</label>
+            <label class="block text-xs text-gray-400 mb-1">Weather & Local News Area</label>
             <select id="weatherMode" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none">
               <option value="erie">Erie, PA</option>
               <option value="gps">Device GPS</option>
@@ -591,8 +591,8 @@
 
         <div id="customLocationBox" class="hidden grid grid-cols-3 gap-2 bg-gray-900/70 border border-gray-800 rounded-lg p-2.5">
           <div>
-            <label class="block text-[10px] text-gray-400 mb-1">Label</label>
-            <input id="customLocName" type="text" placeholder="Pittsburgh" class="w-full bg-gray-950 border border-gray-700 rounded px-2 py-1 text-xs text-white" />
+            <label class="block text-[10px] text-gray-400 mb-1">City / Label</label>
+            <input id="customLocName" type="text" placeholder="Pittsburgh, PA" class="w-full bg-gray-950 border border-gray-700 rounded px-2 py-1 text-xs text-white" />
           </div>
           <div>
             <label class="block text-[10px] text-gray-400 mb-1">Latitude</label>
@@ -691,7 +691,7 @@
     let valHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.history)) || [];
 
     let activeFilter = 'ALL';
-    let newsCategory = 'market';
+    let newsCategory = 'local';
     let sortState = { key: 'marketValue', asc: false };
     let parsedScanItems = [];
     let lineChart = null;
@@ -709,6 +709,12 @@
       if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
       if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
       return `${Math.floor(diff / 86400)}d ago`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
     /* =========================================================================
@@ -870,19 +876,21 @@
     }
 
     /* =========================================================================
-       7. LIVE HEADLINES SERVICE
+       7. LIVE HEADLINES SERVICE (LOCAL, MARKET & WORLD)
        ========================================================================= */
     function setNewsCategory(cat) {
       newsCategory = cat;
-      const btnM = document.getElementById('newsTabMarket');
-      const btnG = document.getElementById('newsTabGeneral');
-      if (cat === 'market') {
-        btnM.className = 'px-2.5 py-1 rounded accent-btn text-white font-medium cursor-pointer';
-        btnG.className = 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
-      } else {
-        btnG.className = 'px-2.5 py-1 rounded accent-btn text-white font-medium cursor-pointer';
-        btnM.className = 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
-      }
+      const tabs = {
+        local: document.getElementById('newsTabLocal'),
+        market: document.getElementById('newsTabMarket'),
+        general: document.getElementById('newsTabGeneral')
+      };
+      Object.entries(tabs).forEach(([key, el]) => {
+        if (!el) return;
+        el.className = key === cat
+          ? 'px-2.5 py-1 rounded accent-btn text-white font-medium cursor-pointer'
+          : 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
+      });
       fetchLiveNews();
     }
 
@@ -892,6 +900,55 @@
       const badge = document.getElementById('newsSourceBadge');
       const limit = document.body.classList.contains('widget-mode') ? 3 : 6;
 
+      // 1. LOCAL NEWS TAB (Erie, PA local outlets + Google News geo/search fallback)
+      if (newsCategory === 'local') {
+        const localCity = (config.weatherMode === 'custom' && config.customLoc?.name)
+          ? config.customLoc.name.trim()
+          : 'Erie, PA';
+        const isErie = /erie/i.test(localCity);
+
+        const localFeeds = isErie
+          ? [
+              { url: 'https://www.yourerie.com/feed/', label: 'YourErie (JET24 / FOX66)' },
+              { url: 'https://talkerie.com/feed/', label: 'TalkErie Local' },
+              { url: 'https://news.google.com/rss/search?q=%22Erie+PA%22+OR+%22Erie+County%22+when:3d&hl=en-US&gl=US&ceid=US:en', label: 'Erie, PA News' }
+            ]
+          : [
+              { url: `https://news.google.com/rss/search?q=${encodeURIComponent(`"${localCity}" when:3d`)}&hl=en-US&gl=US&ceid=US:en`, label: `${localCity} News` }
+            ];
+
+        for (const feed of localFeeds) {
+          try {
+            const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`);
+            const data = await res.json();
+            if (data && Array.isArray(data.items) && data.items.length > 0) {
+              badge.textContent = feed.label;
+              container.innerHTML = data.items.slice(0, limit).map(item => {
+                const pubSec = item.pubDate ? Math.floor(new Date(item.pubDate.replace(' ', 'T') + 'Z').getTime() / 1000) : Math.floor(Date.now() / 1000);
+                // Strip trailing "- Publisher" from Google News titles if present
+                const parts = (item.title || '').split(' - ');
+                const publisher = parts.length > 1 ? parts.pop() : (item.author || localCity);
+                const cleanTitle = parts.join(' - ') || item.title;
+                return `
+                  <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-gray-800/90 border border-gray-800 rounded-lg p-3 transition">
+                    <div class="flex items-center justify-between text-[11px] text-sky-400 font-mono mb-1">
+                      <span class="truncate">${escapeHtml(publisher)}</span>
+                      <span class="text-gray-500 shrink-0 ml-2">${isNaN(pubSec) ? 'Local' : timeAgo(pubSec)}</span>
+                    </div>
+                    <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${escapeHtml(cleanTitle)}</div>
+                  </a>
+                `;
+              }).join('');
+              return;
+            }
+          } catch (e) {}
+        }
+
+        container.innerHTML = `<div class="text-xs text-gray-400 col-span-full">Local headlines temporarily unavailable.</div>`;
+        return;
+      }
+
+      // 2. FINNHUB WIRE FOR MARKET / WORLD WHEN API KEY IS PRESENT
       if (config.provider === 'finnhub' && config.apiKey) {
         try {
           const fhCat = newsCategory === 'market' ? 'general' : 'top news';
@@ -900,12 +957,12 @@
           if (Array.isArray(items) && items.length > 0) {
             badge.textContent = 'Finnhub Wire';
             container.innerHTML = items.slice(0, limit).map(n => `
-              <a href="${n.url}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-gray-800/90 border border-gray-800 rounded-lg p-3 transition">
+              <a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-gray-800/90 border border-gray-800 rounded-lg p-3 transition">
                 <div class="flex items-center justify-between text-[11px] accent-text font-mono mb-1">
-                  <span class="truncate">${n.source || 'Market'}</span>
+                  <span class="truncate">${escapeHtml(n.source || 'Market')}</span>
                   <span class="text-gray-500 shrink-0 ml-2">${timeAgo(n.datetime)}</span>
                 </div>
-                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${n.headline}</div>
+                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${escapeHtml(n.headline)}</div>
               </a>
             `).join('');
             return;
@@ -913,6 +970,7 @@
         } catch (e) {}
       }
 
+      // 3. RSS FALLBACK FOR MARKET & WORLD
       try {
         const tickers = holdings.slice(0, 5).map(h => h.symbol).join(',') || 'FUN,IVV,BND';
         const rssUrl = newsCategory === 'market'
@@ -925,12 +983,12 @@
           container.innerHTML = data.items.slice(0, limit).map(item => {
             const pubSec = item.pubDate ? Math.floor(new Date(item.pubDate.replace(' ', 'T') + 'Z').getTime() / 1000) : Math.floor(Date.now() / 1000);
             return `
-              <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-gray-800/90 border border-gray-800 rounded-lg p-3 transition">
+              <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-gray-800/90 border border-gray-800 rounded-lg p-3 transition">
                 <div class="flex items-center justify-between text-[11px] text-emerald-400 font-mono mb-1">
-                  <span class="truncate">${item.author || 'Headline'}</span>
+                  <span class="truncate">${escapeHtml(item.author || 'Headline')}</span>
                   <span class="text-gray-500 shrink-0 ml-2">${isNaN(pubSec) ? 'Live' : timeAgo(pubSec)}</span>
                 </div>
-                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${item.title}</div>
+                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${escapeHtml(item.title)}</div>
               </a>
             `;
           }).join('');
@@ -1070,16 +1128,16 @@
         return `
           <tr class="app-row transition-colors ${flash}">
             <td class="density-cell py-3 px-4 font-sans">
-              <div class="font-bold text-white font-mono">${h.symbol}</div>
-              <div class="text-xs text-gray-400 truncate max-w-[130px] sm:max-w-[200px]">${h.name}</div>
+              <div class="font-bold text-white font-mono">${escapeHtml(h.symbol)}</div>
+              <div class="text-xs text-gray-400 truncate max-w-[130px] sm:max-w-[200px]">${escapeHtml(h.name)}</div>
             </td>
             <td class="full-only density-cell py-3 px-4 font-sans">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeCls}">${h.category}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeCls}">${escapeHtml(h.category)}</span>
             </td>
             <td class="density-cell py-3 px-4 text-right text-gray-200">${h.shares.toFixed(2)}</td>
             <td class="full-only density-cell py-3 px-4 text-right text-gray-400">${fmtCurrency(h.avgCost)}</td>
             <td class="density-cell py-3 px-4 text-right">
-              <button onclick="promptEditPrice('${h.symbol}')" class="text-white hover:underline decoration-dotted underline-offset-4 cursor-pointer" title="Click to set price">
+              <button onclick="promptEditPrice('${escapeHtml(h.symbol)}')" class="text-white hover:underline decoration-dotted underline-offset-4 cursor-pointer" title="Click to set price">
                 ${fmtCurrency(h.price)}
               </button>
             </td>
@@ -1108,8 +1166,8 @@
       document.getElementById('activityFeed').innerHTML = holdings.map(h => `
         <div class="bg-gray-900/75 border border-gray-800 rounded-lg p-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="font-mono font-bold accent-text truncate">${h.symbol} <span class="text-gray-400 font-normal">• ${h.shares.toFixed(2)}</span></div>
-            <div class="text-[11px] text-gray-500 mt-0.5">${h.date}</div>
+            <div class="font-mono font-bold accent-text truncate">${escapeHtml(h.symbol)} <span class="text-gray-400 font-normal">• ${h.shares.toFixed(2)}</span></div>
+            <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(h.date)}</div>
           </div>
           <div class="font-mono font-semibold text-gray-200 shrink-0">${fmtCurrency(h.costBasis)}</div>
         </div>
@@ -1200,7 +1258,7 @@
           <div class="flex items-center justify-between truncate">
             <div class="flex items-center gap-1.5 truncate">
               <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${palette[idx % palette.length]}"></span>
-              <span class="text-gray-300 truncate">${lbl}</span>
+              <span class="text-gray-300 truncate">${escapeHtml(lbl)}</span>
             </div>
             <span class="font-mono text-gray-400 ml-1">${pct}%</span>
           </div>
@@ -1248,7 +1306,8 @@
               }
             }
           });
-          combinedText += '\n' + (res.data.text || '');
+          combinedText += '
+' + (res.data.text || '');
         } catch (e) {}
       }
 
@@ -1264,7 +1323,8 @@
     }
 
     function parseBrokerageOcrText(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/?
+/).map(l => l.trim()).filter(Boolean);
       const results = [];
       const stopWords = new Set(['BUY', 'BOUGHT', 'SOLD', 'SELL', 'DEC', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'USD', 'ETF', 'INC', 'CORP', 'DAY', 'LAST', 'TOTAL', 'VALUE', 'PRICE', 'SHARE', 'SHARES', 'SYMBOL', 'QTY']);
 
@@ -1273,7 +1333,7 @@
         const nextLine = lines[i + 1] || '';
         const windowText = `${line} ${nextLine}`;
 
-        const actMatch = line.match(/\b([A-Z]{2,5})\b\s*[-–—]?\s*(?:Bought|Buy|Sold|Sell)\s+([0-9]*\.?[0-9]+)/i);
+        const actMatch = line.match(/([A-Z]{2,5})\s*[-–—]?\s*(?:Bought|Buy|Sold|Sell)\s+([0-9]*\.?[0-9]+)/i);
         if (actMatch) {
           const symbol = actMatch[1].toUpperCase();
           if (stopWords.has(symbol)) continue;
@@ -1290,7 +1350,7 @@
           continue;
         }
 
-        const holdMatch = line.match(/^([A-Z]{2,5})\b(?:\s+.*)?$/);
+        const holdMatch = line.match(/^([A-Z]{2,5})(?:\s+.*)?$/);
         if (holdMatch && /shares?/i.test(nextLine)) {
           const symbol = holdMatch[1].toUpperCase();
           if (stopWords.has(symbol)) continue;
@@ -1319,7 +1379,7 @@
       document.getElementById('parsedRowsBody').innerHTML = parsedScanItems.map((item, idx) => `
         <tr class="bg-gray-900/40">
           <td class="py-2 px-3"><input type="checkbox" ${item.checked ? 'checked' : ''} onchange="parsedScanItems[${idx}].checked = this.checked" class="accent-emerald-500 cursor-pointer" /></td>
-          <td class="py-2 px-3"><input type="text" value="${item.symbol}" onchange="parsedScanItems[${idx}].symbol = this.value.trim().toUpperCase()" placeholder="TICKER" class="w-16 bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-white uppercase" /></td>
+          <td class="py-2 px-3"><input type="text" value="${escapeHtml(item.symbol)}" onchange="parsedScanItems[${idx}].symbol = this.value.trim().toUpperCase()" placeholder="TICKER" class="w-16 bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-white uppercase" /></td>
           <td class="py-2 px-3 font-sans">
             <select onchange="parsedScanItems[${idx}].category = this.value" class="bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-gray-200">
               <option value="US Equity" ${item.category === 'US Equity' ? 'selected' : ''}>US Stock</option>
@@ -1543,9 +1603,7 @@
       renderDashboard();
       syncAllData(false);
 
-      // Poll real market quotes every 60s when API key is configured
       setInterval(fetchLiveQuotes, 60000);
-      // Refresh weather and headlines every 15 minutes
       setInterval(() => {
         fetchWeather();
         fetchLiveNews();
