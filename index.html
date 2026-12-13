@@ -10,6 +10,7 @@
   <title>PulseFolio • Live Portfolio, Weather & News</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
@@ -91,6 +92,15 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
           </svg>
           <span id="widgetToggleLabel">Widget View</span>
+        </button>
+
+        <!-- Scan Screenshot Button -->
+        <button onclick="openScanModal()" class="full-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer" title="Upload Brokerage Screenshots to Auto-Import Trades">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="hidden sm:inline">Scan Screenshot</span>
         </button>
 
         <!-- Add Transaction Button -->
@@ -181,7 +191,7 @@
       <div class="widget-hide bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Asset Split</span>
-          <span class="text-xs font-mono text-indigo-400">10 Tickers</span>
+          <span id="kpiTickerCount" class="text-xs font-mono text-indigo-400">10 Tickers</span>
         </div>
         <div class="mt-1.5 flex items-baseline gap-1.5">
           <span id="kpiBondPct" class="text-lg sm:text-xl font-bold font-mono text-sky-400">62.0%</span>
@@ -223,7 +233,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 class="text-base font-semibold text-white">Live Portfolio Valuation</h2>
-            <p class="text-xs text-gray-400">Real-time streaming market value vs. $90.62 cost basis</p>
+            <p class="text-xs text-gray-400">Real-time streaming market value vs. cost basis</p>
           </div>
           <div class="flex items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800 text-xs">
             <span class="px-2.5 py-1 rounded bg-indigo-600 text-white font-medium">LIVE STREAM</span>
@@ -259,15 +269,19 @@
       <div class="p-4 sm:p-5 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-semibold text-white">Live Holdings</h2>
-          <p class="text-xs text-gray-400 widget-hide">Click any <span class="text-indigo-400 underline decoration-dotted">Last Price</span> to manually override or connect Finnhub API in Settings.</p>
+          <p class="text-xs text-gray-400 widget-hide">Upload new brokerage screenshots via <span class="text-emerald-400 font-medium">Scan Screenshot</span> or click any <span class="text-indigo-400 underline decoration-dotted">Live Price</span> to edit.</p>
         </div>
         <div class="widget-hide flex flex-wrap items-center gap-2">
+          <!-- Mobile Scan Screenshot Shortcut -->
+          <button onclick="openScanModal()" class="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 cursor-pointer">
+            📷 Scan Screenshot
+          </button>
           <!-- Filter Pills -->
           <div class="flex items-center bg-gray-900 p-1 rounded-lg border border-gray-800 text-xs" id="filterGroup">
-            <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded bg-gray-800 text-white font-medium cursor-pointer">All (10)</button>
-            <button onclick="setFilter('Fixed Income')" data-filter="Fixed Income" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">Bonds (4)</button>
-            <button onclick="setFilter('US Equity')" data-filter="US Equity" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">US Stocks (4)</button>
-            <button onclick="setFilter('Intl Equity')" data-filter="Intl Equity" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">Intl (2)</button>
+            <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded bg-gray-800 text-white font-medium cursor-pointer">All</button>
+            <button onclick="setFilter('Fixed Income')" data-filter="Fixed Income" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">Bonds</button>
+            <button onclick="setFilter('US Equity')" data-filter="US Equity" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">US Stocks</button>
+            <button onclick="setFilter('Intl Equity')" data-filter="Intl Equity" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">Intl</button>
           </div>
         </div>
       </div>
@@ -309,6 +323,87 @@
     </section>
 
   </main>
+
+  <!-- Modal: Scan Brokerage Screenshot (Client-Side OCR) -->
+  <div id="scanModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-gray-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📷</span>
+          <h3 class="text-lg font-bold text-white">Import Investments from Screenshots</h3>
+        </div>
+        <button onclick="closeScanModal()" class="text-gray-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400 mb-4 leading-relaxed">
+        Select one or more brokerage screenshots (activity logs like <span class="font-mono text-gray-200">VEA - Bought 0.06 / -$4.00</span> or holdings tables like <span class="font-mono text-gray-200">FUN 2 shares $20.46</span>). All image scanning runs privately inside your browser.
+      </p>
+
+      <!-- Dropzone / File Input -->
+      <label for="screenshotFileInput" class="border-2 border-dashed border-gray-700 hover:border-emerald-500/70 bg-gray-900/60 rounded-xl p-5 text-center cursor-pointer transition block">
+        <input id="screenshotFileInput" type="file" accept="image/*" multiple onchange="handleScreenshotFiles(event)" class="hidden" />
+        <div class="text-sm font-medium text-white">Tap to Choose Screenshots or Drop Images Here</div>
+        <div class="text-[11px] text-gray-400 mt-1">Supports PNG, JPG, WEBP • Multiple screenshots supported</div>
+      </label>
+
+      <!-- Import Mode Selector -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-gray-900/80 border border-gray-800 rounded-lg px-3 py-2 text-xs">
+        <span class="text-gray-400">Import Action:</span>
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-gray-200">
+            <input type="radio" name="importMode" value="add" checked class="accent-emerald-500" />
+            <span>Add New Purchases</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-gray-200">
+            <input type="radio" name="importMode" value="replace" class="accent-indigo-500" />
+            <span>Overwrite / Sync Positions</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- OCR Progress Bar -->
+      <div id="ocrProgressWrap" class="hidden mt-3">
+        <div class="flex items-center justify-between text-xs text-emerald-400 mb-1">
+          <span id="ocrStatusLabel">Scanning image text...</span>
+          <span id="ocrPctLabel" class="font-mono">0%</span>
+        </div>
+        <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
+          <div id="ocrProgressBar" class="bg-emerald-400 h-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Parsed Results Preview Table -->
+      <div id="parsedResultsWrap" class="hidden mt-4 flex-1 overflow-y-auto border border-gray-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs font-mono">
+          <thead class="bg-gray-900 text-gray-400 uppercase text-[10px]">
+            <tr>
+              <th class="py-2 px-3">Use</th>
+              <th class="py-2 px-3">Ticker</th>
+              <th class="py-2 px-3">Type</th>
+              <th class="py-2 px-3 text-right">Shares</th>
+              <th class="py-2 px-3 text-right">Total Cost ($)</th>
+            </tr>
+          </thead>
+          <tbody id="parsedRowsBody" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+
+      <!-- Raw OCR Text Fallback Toggle -->
+      <div id="rawOcrWrap" class="hidden mt-2">
+        <details class="text-[11px] text-gray-400">
+          <summary class="cursor-pointer hover:text-gray-200">View raw scanned text</summary>
+          <pre id="rawOcrText" class="mt-1 p-2 bg-gray-950 rounded border border-gray-800 max-h-24 overflow-y-auto whitespace-pre-wrap text-[10px] text-gray-300"></pre>
+        </details>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-4 mt-auto">
+        <button type="button" onclick="addBlankParsedRow()" id="addParsedRowBtn" class="hidden text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer">+ Add Row</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeScanModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer">Cancel</button>
+          <button type="button" id="applyParsedBtn" onclick="applyParsedInvestments()" disabled class="px-4 py-2 rounded-lg text-xs font-medium bg-emerald-600 disabled:opacity-40 text-white hover:bg-emerald-500 cursor-pointer">Update Portfolio</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: Add / Edit Trade -->
   <div id="tradeModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -407,6 +502,30 @@
       { symbol: 'VWO',  name: 'Vanguard FTSE Emerging Mkts',  category: 'Intl Equity',  shares: 0.02, costBasis: 1.00,  price: 50.00, prevClose: 50.00, date: 'Dec 10, 2026' }
     ];
 
+    const KNOWN_ETF_META = {
+      BNDX: { name: 'Vanguard Total Intl Bond ETF', category: 'Fixed Income' },
+      BND:  { name: 'Vanguard Total Bond Market ETF', category: 'Fixed Income' },
+      IEF:  { name: 'iShares 7-10 Year Treasury ETF', category: 'Fixed Income' },
+      TLT:  { name: 'iShares 20+ Year Treasury ETF', category: 'Fixed Income' },
+      SHY:  { name: 'iShares 1-3 Year Treasury ETF', category: 'Fixed Income' },
+      VMBS: { name: 'Vanguard Mortgage-Backed Sec', category: 'Fixed Income' },
+      IGIB: { name: 'iShares 5-10 Yr Inv Grade Corp', category: 'Fixed Income' },
+      AGG:  { name: 'iShares Core US Aggregate Bond', category: 'Fixed Income' },
+      VEA:  { name: 'Vanguard FTSE Developed Mkts', category: 'Intl Equity' },
+      VXUS: { name: 'Vanguard Total Intl Stock ETF', category: 'Intl Equity' },
+      VWO:  { name: 'Vanguard FTSE Emerging Mkts', category: 'Intl Equity' },
+      IEFA: { name: 'iShares Core MSCI EAFE ETF', category: 'Intl Equity' },
+      IEMG: { name: 'iShares Core MSCI Emerging Mkts', category: 'Intl Equity' },
+      FUN:  { name: 'Six Flags Entertainment Corp', category: 'US Equity' },
+      IVV:  { name: 'iShares Core S&P 500 ETF', category: 'US Equity' },
+      VOO:  { name: 'Vanguard S&P 500 ETF', category: 'US Equity' },
+      SPY:  { name: 'SPDR S&P 500 ETF Trust', category: 'US Equity' },
+      VTI:  { name: 'Vanguard Total Stock Market ETF', category: 'US Equity' },
+      IJH:  { name: 'iShares Core S&P Mid-Cap ETF', category: 'US Equity' },
+      IJR:  { name: 'iShares Core S&P Small-Cap ETF', category: 'US Equity' },
+      QQQ:  { name: 'Invesco QQQ Trust', category: 'US Equity' }
+    };
+
     let holdings = JSON.parse(localStorage.getItem('pulsefolio_holdings_v1')) || structuredClone(INITIAL_HOLDINGS);
     let apiConfig = JSON.parse(localStorage.getItem('pulsefolio_api_v1')) || { provider: 'simulated', key: '', weatherMode: 'erie' };
     let isLive = true;
@@ -418,6 +537,7 @@
     let lineChart = null;
     let donutChart = null;
     let tickInterval = null;
+    let parsedScanItems = [];
 
     function fmtCurrency(val) {
       const sign = val < 0 ? '-' : '';
@@ -430,6 +550,229 @@
     function fmtPct(val) {
       const sign = val > 0.0001 ? '+' : '';
       return sign + val.toFixed(2) + '%';
+    }
+
+    // --- SCREENSHOT OCR PARSER MODULE ---
+    function openScanModal() {
+      parsedScanItems = [];
+      document.getElementById('screenshotFileInput').value = '';
+      document.getElementById('ocrProgressWrap').classList.add('hidden');
+      document.getElementById('parsedResultsWrap').classList.add('hidden');
+      document.getElementById('rawOcrWrap').classList.add('hidden');
+      document.getElementById('addParsedRowBtn').classList.add('hidden');
+      document.getElementById('applyParsedBtn').disabled = true;
+      document.getElementById('scanModal').classList.remove('hidden');
+    }
+
+    function closeScanModal() {
+      document.getElementById('scanModal').classList.add('hidden');
+    }
+
+    async function handleScreenshotFiles(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const progWrap = document.getElementById('ocrProgressWrap');
+      const statusLbl = document.getElementById('ocrStatusLabel');
+      const pctLbl = document.getElementById('ocrPctLabel');
+      const progBar = document.getElementById('ocrProgressBar');
+
+      progWrap.classList.remove('hidden');
+      parsedScanItems = [];
+      let combinedText = '';
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        statusLbl.textContent = `Scanning screenshot ${i + 1} of ${files.length}...`;
+        try {
+          const result = await Tesseract.recognize(file, 'eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                const overall = Math.round(((i + m.progress) / files.length) * 100);
+                pctLbl.textContent = overall + '%';
+                progBar.style.width = overall + '%';
+              }
+            }
+          });
+          combinedText += '
+' + (result.data.text || '');
+        } catch (err) {
+          console.error('OCR Error:', err);
+        }
+      }
+
+      statusLbl.textContent = 'Scan complete — verify detected positions below:';
+      pctLbl.textContent = '100%';
+      progBar.style.width = '100%';
+
+      document.getElementById('rawOcrText').textContent = combinedText.trim();
+      document.getElementById('rawOcrWrap').classList.remove('hidden');
+
+      parsedScanItems = parseBrokerageOcrText(combinedText);
+      renderParsedRows();
+    }
+
+    function parseBrokerageOcrText(rawText) {
+      const lines = rawText.split(/?
+/).map(l => l.trim()).filter(Boolean);
+      const results = [];
+      const stopWords = new Set(['BUY', 'BOUGHT', 'SOLD', 'SELL', 'DEC', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'USD', 'ETF', 'INC', 'CORP', 'DAY', 'LAST', 'TOTAL', 'VALUE', 'PRICE', 'SHARE', 'SHARES', 'SYMBOL', 'QTY']);
+
+      // Pattern 1: Activity Feed rows e.g. "VEA - Bought 0.06 ... -$4.00" or "FUN - Bought 2 -$20.62"
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const nextLine = lines[i + 1] || '';
+        const windowText = `${line} ${nextLine}`;
+
+        const activityMatch = line.match(/([A-Z]{2,5})\s*[-–—]?\s*(?:Bought|Buy|Sold|Sell)\s+([0-9]*\.?[0-9]+)/i);
+        if (activityMatch) {
+          const symbol = activityMatch[1].toUpperCase();
+          if (stopWords.has(symbol)) continue;
+          const isSell = /sold|sell/i.test(line);
+          let shares = parseFloat(activityMatch[2]);
+          if (isSell) shares = -Math.abs(shares);
+
+          // Look for dollar amount like -$4.00 or $4.00 in same or next line
+          const dollarMatches = [...windowText.matchAll(/[-+]?\$\s*([0-9,]+\.[0-9]{2})/g)];
+          let cost = 0;
+          if (dollarMatches.length > 0) {
+            cost = parseFloat(dollarMatches[0][1].replace(/,/g, ''));
+            if (isSell) cost = -Math.abs(cost);
+          }
+
+          const meta = KNOWN_ETF_META[symbol] || { name: `${symbol} Security`, category: 'US Equity' };
+          results.push({
+            checked: true,
+            symbol,
+            name: meta.name,
+            category: meta.category,
+            shares: Number(shares.toFixed(4)),
+            costBasis: Number(cost.toFixed(2))
+          });
+          continue;
+        }
+
+        // Pattern 2: Holdings snapshot rows e.g. "FUN  $20.46  $10.23" followed by "2 shares -$0.16 (-0.78%)"
+        const holdingTickerMatch = line.match(/^([A-Z]{2,5})(?:\s+.*)?$/);
+        if (holdingTickerMatch && /shares?/i.test(nextLine)) {
+          const symbol = holdingTickerMatch[1].toUpperCase();
+          if (stopWords.has(symbol)) continue;
+          const shMatch = nextLine.match(/([0-9]*\.?[0-9]+)\s*shares?/i);
+          const shares = shMatch ? parseFloat(shMatch[1]) : 0;
+          const moneyMatches = [...line.matchAll(/\$\s*([0-9,]+\.[0-9]{2})/g)].map(m => parseFloat(m[1].replace(/,/g, '')));
+          const marketVal = moneyMatches[0] || 0;
+          const lastPrice = moneyMatches[1] || (shares > 0 ? marketVal / shares : 0);
+
+          const meta = KNOWN_ETF_META[symbol] || { name: `${symbol} Security`, category: 'US Equity' };
+          results.push({
+            checked: true,
+            symbol,
+            name: meta.name,
+            category: meta.category,
+            shares: Number(shares.toFixed(4)),
+            costBasis: Number(marketVal.toFixed(2)),
+            detectedPrice: lastPrice > 0 ? Number(lastPrice.toFixed(4)) : undefined
+          });
+        }
+      }
+
+      // If nothing matched automatically, provide 1 editable blank row so user can still enter
+      if (results.length === 0) {
+        results.push({ checked: true, symbol: '', name: '', category: 'US Equity', shares: 0, costBasis: 0 });
+      }
+      return results;
+    }
+
+    function renderParsedRows() {
+      const wrap = document.getElementById('parsedResultsWrap');
+      const tbody = document.getElementById('parsedRowsBody');
+      const applyBtn = document.getElementById('applyParsedBtn');
+      const addRowBtn = document.getElementById('addParsedRowBtn');
+
+      wrap.classList.remove('hidden');
+      addRowBtn.classList.remove('hidden');
+      applyBtn.disabled = parsedScanItems.length === 0;
+
+      tbody.innerHTML = parsedScanItems.map((item, idx) => `
+        <tr class="bg-gray-900/40">
+          <td class="py-2 px-3">
+            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="parsedScanItems[${idx}].checked = this.checked" class="accent-emerald-500 cursor-pointer" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="text" value="${item.symbol}" onchange="parsedScanItems[${idx}].symbol = this.value.trim().toUpperCase()" placeholder="TICKER" class="w-16 bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-white uppercase" />
+          </td>
+          <td class="py-2 px-3 font-sans">
+            <select onchange="parsedScanItems[${idx}].category = this.value" class="bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-gray-200">
+              <option value="US Equity" ${item.category === 'US Equity' ? 'selected' : ''}>US Stock</option>
+              <option value="Intl Equity" ${item.category === 'Intl Equity' ? 'selected' : ''}>Intl</option>
+              <option value="Fixed Income" ${item.category === 'Fixed Income' ? 'selected' : ''}>Bond</option>
+            </select>
+          </td>
+          <td class="py-2 px-3 text-right">
+            <input type="number" step="any" value="${item.shares}" onchange="parsedScanItems[${idx}].shares = parseFloat(this.value) || 0" class="w-20 text-right bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-white" />
+          </td>
+          <td class="py-2 px-3 text-right">
+            <input type="number" step="any" value="${item.costBasis}" onchange="parsedScanItems[${idx}].costBasis = parseFloat(this.value) || 0" class="w-24 text-right bg-gray-950 border border-gray-700 rounded px-1.5 py-1 text-white" />
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addBlankParsedRow() {
+      parsedScanItems.push({ checked: true, symbol: '', name: '', category: 'US Equity', shares: 0, costBasis: 0 });
+      renderParsedRows();
+    }
+
+    function applyParsedInvestments() {
+      const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'add';
+      const validItems = parsedScanItems.filter(i => i.checked && i.symbol && i.shares !== 0);
+      if (!validItems.length) {
+        closeScanModal();
+        return;
+      }
+
+      const todayLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const flashes = {};
+
+      validItems.forEach(item => {
+        const sym = item.symbol.toUpperCase();
+        const meta = KNOWN_ETF_META[sym] || { name: item.name || `${sym} Security`, category: item.category };
+        const impliedPrice = item.detectedPrice || (item.shares !== 0 ? Math.abs(item.costBasis / item.shares) : 10);
+        const existing = holdings.find(h => h.symbol === sym);
+
+        if (existing) {
+          if (mode === 'replace') {
+            existing.shares = Math.max(0, item.shares);
+            existing.costBasis = Math.max(0, item.costBasis);
+          } else {
+            existing.shares = Math.max(0, Number((existing.shares + item.shares).toFixed(6)));
+            existing.costBasis = Math.max(0, Number((existing.costBasis + item.costBasis).toFixed(2)));
+          }
+          if (item.detectedPrice && item.detectedPrice > 0) existing.price = item.detectedPrice;
+          existing.date = todayLabel;
+          if (existing.shares === 0) {
+            holdings = holdings.filter(h => h.symbol !== sym);
+          }
+        } else if (item.shares > 0) {
+          holdings.push({
+            symbol: sym,
+            name: meta.name,
+            category: item.category || meta.category,
+            shares: item.shares,
+            costBasis: item.costBasis,
+            price: impliedPrice,
+            prevClose: impliedPrice,
+            date: todayLabel
+          });
+        }
+        flashes[sym] = 'up';
+      });
+
+      closeScanModal();
+      renderDashboard(flashes);
+      if (apiConfig.provider !== 'simulated' && apiConfig.key) {
+        runMarketTick();
+      }
     }
 
     // --- WEATHER MODULE (Open-Meteo Free Keyless API) ---
@@ -515,7 +858,6 @@
       const isWidget = document.body.classList.contains('widget-mode');
       const limit = isWidget ? 3 : 6;
 
-      // 1. If Finnhub API key is configured, pull directly from Finnhub /news
       if (apiConfig.provider === 'finnhub' && apiConfig.key) {
         try {
           const fhCat = newsCategory === 'market' ? 'general' : 'top news';
@@ -537,10 +879,10 @@
         } catch (e) {}
       }
 
-      // 2. Keyless live fallback via rss2json (Yahoo Finance / CNBC / BBC Top Stories)
       try {
+        const tickersQuery = holdings.slice(0, 5).map(h => h.symbol).join(',') || 'FUN,IVV,BND,IEF';
         const rssUrl = newsCategory === 'market'
-          ? 'https://feeds.finance.yahoo.com/rss/2.0/headline?s=FUN,IVV,BND,IEF&region=US&lang=en-US'
+          ? `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(tickersQuery)}&region=US&lang=en-US`
           : 'https://feeds.bbci.co.uk/news/world/rss.xml';
         const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
         const data = await res.json();
@@ -619,6 +961,7 @@
 
       document.getElementById('kpiTotalValue').textContent = fmtCurrency(data.totalValue);
       document.getElementById('kpiCostBasis').textContent = fmtCurrency(data.totalCost);
+      document.getElementById('kpiTickerCount').textContent = `${holdings.length} Tickers`;
 
       const gainEl = document.getElementById('kpiTotalGain');
       const gainBadge = document.getElementById('kpiTotalGainBadge');
@@ -1099,7 +1442,6 @@
         runMarketTick();
       }
       startTickerLoop();
-      // Refresh weather & headlines every 15 minutes
       setInterval(() => { fetchWeather(); fetchLiveNews(); }, 900000);
     });
   </script>
