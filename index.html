@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>PulseFolio • Live Portfolio, Weather & News</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#0b0f19',
+            card: '#111827',
+            cardHover: '#1a2235',
+            border: '#1f2937',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0b0f19; color: #f3f4f6; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes flashGreen {
+      0% { background-color: rgba(16, 185, 129, 0.28); }
+      100% { background-color: transparent; }
+    }
+    @keyframes flashRed {
+      0% { background-color: rgba(239, 68, 68, 0.28); }
+      100% { background-color: transparent; }
+    }
+    .tick-up { animation: flashGreen 0.85s ease-out; }
+    .tick-down { animation: flashRed 0.85s ease-out; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+    /* Widget Mode compact overrides */
+    body.widget-mode header .full-only,
+    body.widget-mode .widget-hide { display: none !important; }
+    body.widget-mode main { max-width: 540px; padding: 0.75rem !important; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-gray-800 bg-[#0b0f19]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base tracking-tight text-white">PulseFolio</span>
+            <span id="liveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="liveStatusText">Simulated Live</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400 hidden sm:block">10 Positions • Live Weather & Headlines</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Live Feed Toggle -->
+        <button id="toggleLiveBtn" onclick="toggleLiveFeed()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 transition cursor-pointer" title="Toggle Live Market Ticks">
+          <svg id="playPauseIcon" class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+          </svg>
+          <span class="hidden sm:inline" id="toggleLiveLabel">Live: ON</span>
+        </button>
+
+        <!-- Widget View Toggle -->
+        <button id="widgetToggleBtn" onclick="toggleWidgetMode()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 transition cursor-pointer" title="Toggle Compact Home-Screen Widget Layout">
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
+          </svg>
+          <span id="widgetToggleLabel">Widget View</span>
+        </button>
+
+        <!-- Add Transaction Button -->
+        <button onclick="openTradeModal()" class="full-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span class="hidden sm:inline">Add / Trade</span>
+        </button>
+
+        <!-- API & Weather Settings Button -->
+        <button onclick="openSettingsModal()" class="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer" title="Configure Real-Time API Key & Weather Location">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top KPI & Weather Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <!-- Total Market Value -->
+      <div class="bg-card border border-gray-800 rounded-xl p-4 sm:p-5 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Market Value</span>
+          <span class="text-[11px] font-mono text-gray-500" id="lastUpdatedTime">Live</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTotalValue" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">$90.46</span>
+        </div>
+        <div class="mt-1 text-xs text-gray-400">
+          Basis: <span id="kpiCostBasis" class="font-mono text-gray-300">$90.62</span>
+        </div>
+      </div>
+
+      <!-- Total Unrealized Gain/Loss -->
+      <div class="bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Total Return</span>
+          <span id="kpiTotalGainBadge" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400">-0.18%</span>
+        </div>
+        <div class="mt-1.5">
+          <span id="kpiTotalGain" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-rose-400">-$0.16</span>
+        </div>
+        <div class="mt-1 text-xs text-gray-400 truncate">
+          Since Dec 10, 2026
+        </div>
+      </div>
+
+      <!-- Live Local Weather Card (Visible in BOTH Full & Widget Views!) -->
+      <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-[#111827] to-[#131d31] border border-gray-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span id="weatherLocationLabel" class="text-[11px] font-medium text-sky-400 uppercase tracking-wider truncate">Erie, PA Weather</span>
+          <button onclick="fetchWeather(true)" class="text-[11px] text-gray-400 hover:text-white cursor-pointer" title="Refresh GPS / Weather">↻</button>
+        </div>
+        <div class="mt-1 flex items-center justify-between">
+          <div class="flex items-baseline gap-2">
+            <span id="weatherTemp" class="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">--°</span>
+            <span id="weatherCondition" class="text-xs text-gray-300 truncate">Loading...</span>
+          </div>
+          <span id="weatherIcon" class="text-2xl leading-none">🌤️</span>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between text-[11px] text-gray-400 font-mono">
+          <span id="weatherHighLow">H: --° L: --°</span>
+          <span id="weatherWind">Wind: -- mph</span>
+        </div>
+      </div>
+
+      <!-- Today's Intraday Change -->
+      <div class="widget-hide bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Day Change</span>
+          <span id="kpiDayGainBadge" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400">-0.33%</span>
+        </div>
+        <div class="mt-1.5">
+          <span id="kpiDayGain" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-rose-400">-$0.30</span>
+        </div>
+        <div class="mt-1 text-xs text-gray-400">
+          FUN: <span class="font-mono text-rose-400">-$0.30 (-1.45%)</span>
+        </div>
+      </div>
+
+      <!-- Asset Mix -->
+      <div class="widget-hide bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Asset Split</span>
+          <span class="text-xs font-mono text-indigo-400">10 Tickers</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpiBondPct" class="text-lg sm:text-xl font-bold font-mono text-sky-400">62.0%</span>
+          <span class="text-[11px] text-gray-400">Bonds</span>
+          <span class="text-gray-600">/</span>
+          <span id="kpiEquityPct" class="text-lg sm:text-xl font-bold font-mono text-emerald-400">38.0%</span>
+          <span class="text-[11px] text-gray-400">Stocks</span>
+        </div>
+        <div class="mt-2 w-full bg-gray-800 h-1.5 rounded-full overflow-hidden flex">
+          <div id="barBond" class="bg-sky-400 h-full transition-all duration-500" style="width: 62%"></div>
+          <div id="barEquity" class="bg-emerald-400 h-full transition-all duration-500" style="width: 38%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Market & Top News Feed Section (Visible in BOTH Full & Widget Views!) -->
+    <section class="bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Live Headlines</h2>
+          <span id="newsSourceBadge" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-mono">Market & Top News</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button onclick="setNewsCategory('market')" id="newsTabMarket" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-medium cursor-pointer">Market</button>
+          <button onclick="setNewsCategory('general')" id="newsTabGeneral" class="px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer">World / Top</button>
+          <button onclick="fetchLiveNews()" class="p-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer" title="Refresh Headlines">↻</button>
+        </div>
+      </div>
+      <div id="newsFeedList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div class="text-xs text-gray-400 py-2">Loading live headlines...</div>
+      </div>
+    </section>
+
+    <!-- Charts Section (Hidden in Widget Mode) -->
+    <section class="widget-hide grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Live Intraday Portfolio Value Line Chart -->
+      <div class="lg:col-span-2 bg-card border border-gray-800 rounded-xl p-5 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Live Portfolio Valuation</h2>
+            <p class="text-xs text-gray-400">Real-time streaming market value vs. $90.62 cost basis</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800 text-xs">
+            <span class="px-2.5 py-1 rounded bg-indigo-600 text-white font-medium">LIVE STREAM</span>
+            <button onclick="resetPriceHistory()" class="px-2.5 py-1 rounded text-gray-400 hover:text-white transition cursor-pointer">Clear Trail</button>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="portfolioLineChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Allocation Donut Chart -->
+      <div class="bg-card border border-gray-800 rounded-xl p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Allocation Breakdown</h2>
+            <p class="text-xs text-gray-400">By asset class & weight</p>
+          </div>
+          <select id="allocationMode" onchange="updateAllocationChart()" class="bg-gray-900 border border-gray-700 text-gray-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500">
+            <option value="category">Asset Class</option>
+            <option value="ticker">By Ticker</option>
+          </select>
+        </div>
+        <div class="relative h-52 w-full flex items-center justify-center">
+          <canvas id="allocationDonutChart"></canvas>
+        </div>
+        <div id="allocationLegend" class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Holdings Table Section -->
+    <section class="bg-card border border-gray-800 rounded-xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">Live Holdings</h2>
+          <p class="text-xs text-gray-400 widget-hide">Click any <span class="text-indigo-400 underline decoration-dotted">Last Price</span> to manually override or connect Finnhub API in Settings.</p>
+        </div>
+        <div class="widget-hide flex flex-wrap items-center gap-2">
+          <!-- Filter Pills -->
+          <div class="flex items-center bg-gray-900 p-1 rounded-lg border border-gray-800 text-xs" id="filterGroup">
+            <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded bg-gray-800 text-white font-medium cursor-pointer">All (10)</button>
+            <button onclick="setFilter('Fixed Income')" data-filter="Fixed Income" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">Bonds (4)</button>
+            <button onclick="setFilter('US Equity')" data-filter="US Equity" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">US Stocks (4)</button>
+            <button onclick="setFilter('Intl Equity')" data-filter="Intl Equity" class="filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer">Intl (2)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-gray-800 bg-gray-900/50 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              <th class="py-3 px-4 cursor-pointer hover:text-white" onclick="sortTable('symbol')">Symbol / Name</th>
+              <th class="widget-hide py-3 px-4">Category</th>
+              <th class="py-3 px-4 text-right cursor-pointer hover:text-white" onclick="sortTable('shares')">Shares</th>
+              <th class="widget-hide py-3 px-4 text-right">Avg Cost</th>
+              <th class="py-3 px-4 text-right cursor-pointer hover:text-white" onclick="sortTable('price')">Live Price</th>
+              <th class="widget-hide py-3 px-4 text-right cursor-pointer hover:text-white" onclick="sortTable('dayChangePct')">Day Chg</th>
+              <th class="py-3 px-4 text-right cursor-pointer hover:text-white" onclick="sortTable('marketValue')">Value</th>
+              <th class="py-3 px-4 text-right cursor-pointer hover:text-white" onclick="sortTable('totalGain')">Total G/L</th>
+              <th class="widget-hide py-3 px-4 text-right">Weight</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsTableBody" class="divide-y divide-gray-800/70 text-sm font-mono tabular-nums">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Recent Activity Ledger (Hidden in Widget Mode) -->
+    <section class="widget-hide bg-card border border-gray-800 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Executed Orders Ledger</h2>
+          <p class="text-xs text-gray-400">Imported from your brokerage screenshots + custom trades</p>
+        </div>
+        <button onclick="resetToScreenshotDefaults()" class="text-xs text-gray-400 hover:text-rose-400 transition cursor-pointer">Reset Defaults</button>
+      </div>
+      <div id="activityFeed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Add / Edit Trade -->
+  <div id="tradeModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Log Purchase / Update Position</h3>
+        <button onclick="closeTradeModal()" class="text-gray-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="submitTrade(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Ticker Symbol</label>
+            <input id="tradeSymbol" type="text" required placeholder="e.g. FUN" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white uppercase font-mono focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Asset Class</label>
+            <select id="tradeCategory" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none">
+              <option value="US Equity">US Equity</option>
+              <option value="Intl Equity">Intl Equity</option>
+              <option value="Fixed Income">Fixed Income</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Security Name (Optional)</label>
+          <input id="tradeName" type="text" placeholder="e.g. Six Flags Entertainment Corp" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Shares Bought (+ / -)</label>
+            <input id="tradeShares" type="number" step="any" required placeholder="0.05" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Total Dollar Amount ($)</label>
+            <input id="tradeTotalCost" type="number" step="any" required placeholder="5.00" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTradeModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer">Add to Portfolio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Live Market Data, Weather & News Settings -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-white">Feed & Weather Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-gray-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400 mb-4 leading-relaxed">
+        Weather runs automatically via Open-Meteo (free, no key needed). Add your <a href="https://finnhub.io/" target="_blank" class="text-indigo-400 underline">Finnhub.io</a> key below to unlock both live stock quotes and real-time Finnhub market news.
+      </p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Market & News Provider</label>
+          <select id="apiProvider" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none">
+            <option value="simulated">Built-in Tick Simulator + Live RSS News</option>
+            <option value="finnhub">Finnhub.io (Live Quotes + Finnhub News)</option>
+            <option value="alphavantage">Alpha Vantage API</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">API Key</label>
+          <input id="apiKeyInput" type="password" placeholder="Paste your Finnhub API key here..." class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Weather Location Mode</label>
+          <select id="weatherMode" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none">
+            <option value="erie">Erie, PA (42.13°N, 80.09°W)</option>
+            <option value="gps">Auto-Detect Device GPS</option>
+          </select>
+        </div>
+        <div id="apiTestStatus" class="text-xs hidden rounded-lg p-2.5"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer">Close</button>
+          <button type="button" onclick="saveApiSettings()" class="px-4 py-2 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer">Save & Sync All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_HOLDINGS = [
+      { symbol: 'FUN',  name: 'Six Flags Entertainment Corp', category: 'US Equity',    shares: 2.00, costBasis: 20.62, price: 10.23, prevClose: 10.38, date: 'Prior' },
+      { symbol: 'BNDX', name: 'Vanguard Total Intl Bond ETF', category: 'Fixed Income', shares: 0.35, costBasis: 16.99, price: 48.54, prevClose: 48.54, date: 'Dec 10, 2026' },
+      { symbol: 'IEF',  name: 'iShares 7-10 Year Treasury ETF', category: 'Fixed Income', shares: 0.16, costBasis: 15.00, price: 93.75, prevClose: 93.75, date: 'Dec 10, 2026' },
+      { symbol: 'VMBS', name: 'Vanguard Mortgage-Backed Sec', category: 'Fixed Income', shares: 0.26, costBasis: 12.01, price: 46.19, prevClose: 46.19, date: 'Dec 10, 2026' },
+      { symbol: 'IGIB', name: 'iShares 5-10 Yr Inv Grade Corp', category: 'Fixed Income', shares: 0.24, costBasis: 12.00, price: 50.00, prevClose: 50.00, date: 'Dec 10, 2026' },
+      { symbol: 'IVV',  name: 'iShares Core S&P 500 ETF',     category: 'US Equity',    shares: 0.01, costBasis: 6.00,  price: 600.00, prevClose: 600.00, date: 'Dec 10, 2026' },
+      { symbol: 'VEA',  name: 'Vanguard FTSE Developed Mkts', category: 'Intl Equity',  shares: 0.06, costBasis: 4.00,  price: 66.67, prevClose: 66.67, date: 'Dec 10, 2026' },
+      { symbol: 'IJH',  name: 'iShares Core S&P Mid-Cap ETF', category: 'US Equity',    shares: 0.03, costBasis: 2.00,  price: 66.67, prevClose: 66.67, date: 'Dec 10, 2026' },
+      { symbol: 'IJR',  name: 'iShares Core S&P Small-Cap ETF', category: 'US Equity',  shares: 0.01, costBasis: 1.00,  price: 100.00, prevClose: 100.00, date: 'Dec 10, 2026' },
+      { symbol: 'VWO',  name: 'Vanguard FTSE Emerging Mkts',  category: 'Intl Equity',  shares: 0.02, costBasis: 1.00,  price: 50.00, prevClose: 50.00, date: 'Dec 10, 2026' }
+    ];
+
+    let holdings = JSON.parse(localStorage.getItem('pulsefolio_holdings_v1')) || structuredClone(INITIAL_HOLDINGS);
+    let apiConfig = JSON.parse(localStorage.getItem('pulsefolio_api_v1')) || { provider: 'simulated', key: '', weatherMode: 'erie' };
+    let isLive = true;
+    let activeFilter = 'ALL';
+    let newsCategory = 'market';
+    let sortState = { key: 'marketValue', asc: false };
+    let priceHistory = [];
+    let timeLabels = [];
+    let lineChart = null;
+    let donutChart = null;
+    let tickInterval = null;
+
+    function fmtCurrency(val) {
+      const sign = val < 0 ? '-' : '';
+      return sign + '$' + Math.abs(val).toFixed(2);
+    }
+    function fmtSignedCurrency(val) {
+      const sign = val > 0.0001 ? '+' : (val < -0.0001 ? '-' : '');
+      return sign + '$' + Math.abs(val).toFixed(2);
+    }
+    function fmtPct(val) {
+      const sign = val > 0.0001 ? '+' : '';
+      return sign + val.toFixed(2) + '%';
+    }
+
+    // --- WEATHER MODULE (Open-Meteo Free Keyless API) ---
+    function decodeWmoWeather(code) {
+      if (code === 0) return { label: 'Clear Sky', icon: '☀️' };
+      if (code <= 3) return { label: 'Partly Cloudy', icon: '⛅' };
+      if (code <= 48) return { label: 'Foggy', icon: '🌫️' };
+      if (code <= 67) return { label: 'Rain', icon: '🌧️' };
+      if (code <= 77) return { label: 'Snow', icon: '❄️' };
+      if (code <= 82) return { label: 'Rain Showers', icon: '🌦️' };
+      if (code <= 86) return { label: 'Snow Showers', icon: '🌨️' };
+      if (code >= 95) return { label: 'Thunderstorm', icon: '⛈️' };
+      return { label: 'Cloudy', icon: '☁️' };
+    }
+
+    async function fetchWeather(manualClick = false) {
+      let lat = 42.1292;
+      let lon = -80.0851;
+      let locLabel = 'Erie, PA Weather';
+
+      if (apiConfig.weatherMode === 'gps' && navigator.geolocation) {
+        try {
+          const pos = await new Promise((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6000 })
+          );
+          lat = pos.coords.latitude;
+          lon = pos.coords.longitude;
+          locLabel = `Local (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+        } catch (e) {
+          locLabel = 'Erie, PA (GPS Fallback)';
+        }
+      }
+
+      document.getElementById('weatherLocationLabel').textContent = locLabel;
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.current) {
+          const temp = Math.round(data.current.temperature_2m);
+          const wind = Math.round(data.current.wind_speed_10m);
+          const wmo = decodeWmoWeather(data.current.weather_code);
+          const high = data.daily?.temperature_2m_max?.[0] !== undefined ? Math.round(data.daily.temperature_2m_max[0]) : '--';
+          const low = data.daily?.temperature_2m_min?.[0] !== undefined ? Math.round(data.daily.temperature_2m_min[0]) : '--';
+
+          document.getElementById('weatherTemp').textContent = `${temp}°F`;
+          document.getElementById('weatherCondition').textContent = wmo.label;
+          document.getElementById('weatherIcon').textContent = wmo.icon;
+          document.getElementById('weatherHighLow').textContent = `H: ${high}° L: ${low}°`;
+          document.getElementById('weatherWind').textContent = `Wind: ${wind} mph`;
+        }
+      } catch (err) {
+        document.getElementById('weatherCondition').textContent = 'Offline';
+      }
+    }
+
+    // --- LIVE NEWS MODULE (Finnhub News API + Free Keyless RSS-to-JSON Fallback) ---
+    function setNewsCategory(cat) {
+      newsCategory = cat;
+      const btnM = document.getElementById('newsTabMarket');
+      const btnG = document.getElementById('newsTabGeneral');
+      if (cat === 'market') {
+        btnM.className = 'px-2.5 py-1 rounded bg-indigo-600 text-white font-medium cursor-pointer';
+        btnG.className = 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
+      } else {
+        btnG.className = 'px-2.5 py-1 rounded bg-indigo-600 text-white font-medium cursor-pointer';
+        btnM.className = 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
+      }
+      fetchLiveNews();
+    }
+
+    function timeAgo(unixSec) {
+      const diff = Math.max(1, Math.floor(Date.now() / 1000 - unixSec));
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return `${Math.floor(diff / 86400)}d ago`;
+    }
+
+    async function fetchLiveNews() {
+      const container = document.getElementById('newsFeedList');
+      const badge = document.getElementById('newsSourceBadge');
+      const isWidget = document.body.classList.contains('widget-mode');
+      const limit = isWidget ? 3 : 6;
+
+      // 1. If Finnhub API key is configured, pull directly from Finnhub /news
+      if (apiConfig.provider === 'finnhub' && apiConfig.key) {
+        try {
+          const fhCat = newsCategory === 'market' ? 'general' : 'top news';
+          const res = await fetch(`https://finnhub.io/api/v1/news?category=${encodeURIComponent(fhCat)}&token=${encodeURIComponent(apiConfig.key)}`);
+          const items = await res.json();
+          if (Array.isArray(items) && items.length > 0) {
+            badge.textContent = 'Finnhub Live Wire';
+            container.innerHTML = items.slice(0, limit).map(n => `
+              <a href="${n.url}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-cardHover border border-gray-800 rounded-lg p-3 transition">
+                <div class="flex items-center justify-between text-[11px] text-indigo-400 font-mono mb-1">
+                  <span class="truncate">${n.source || 'MarketWire'}</span>
+                  <span class="text-gray-500 shrink-0 ml-2">${timeAgo(n.datetime)}</span>
+                </div>
+                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${n.headline}</div>
+              </a>
+            `).join('');
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2. Keyless live fallback via rss2json (Yahoo Finance / CNBC / BBC Top Stories)
+      try {
+        const rssUrl = newsCategory === 'market'
+          ? 'https://feeds.finance.yahoo.com/rss/2.0/headline?s=FUN,IVV,BND,IEF&region=US&lang=en-US'
+          : 'https://feeds.bbci.co.uk/news/world/rss.xml';
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.items) && data.items.length > 0) {
+          badge.textContent = newsCategory === 'market' ? 'Yahoo Finance Live' : 'World Headlines';
+          container.innerHTML = data.items.slice(0, limit).map(item => {
+            const pubSec = item.pubDate ? Math.floor(new Date(item.pubDate.replace(' ', 'T') + 'Z').getTime() / 1000) : Math.floor(Date.now() / 1000);
+            return `
+              <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-cardHover border border-gray-800 rounded-lg p-3 transition">
+                <div class="flex items-center justify-between text-[11px] text-emerald-400 font-mono mb-1">
+                  <span class="truncate">${item.author || (newsCategory === 'market' ? 'Market Feed' : 'Top News')}</span>
+                  <span class="text-gray-500 shrink-0 ml-2">${isNaN(pubSec) ? 'Live' : timeAgo(pubSec)}</span>
+                </div>
+                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${item.title}</div>
+              </a>
+            `;
+          }).join('');
+          return;
+        }
+      } catch (e) {}
+
+      container.innerHTML = `<div class="text-xs text-gray-400 col-span-full">Unable to reach news feed right now. Check connection or Finnhub key in Settings.</div>`;
+    }
+
+    // --- PORTFOLIO METRICS & RENDER ---
+    function computeMetrics() {
+      let totalValue = 0;
+      let totalCost = 0;
+      let totalDayChange = 0;
+      let bondValue = 0;
+      let equityValue = 0;
+
+      const enriched = holdings.map(h => {
+        const marketValue = h.shares * h.price;
+        const avgCost = h.shares > 0 ? h.costBasis / h.shares : 0;
+        const totalGain = marketValue - h.costBasis;
+        const totalGainPct = h.costBasis > 0 ? (totalGain / h.costBasis) * 100 : 0;
+        const dayChange = h.shares * (h.price - h.prevClose);
+        const dayChangePct = h.prevClose > 0 ? ((h.price - h.prevClose) / h.prevClose) * 100 : 0;
+
+        totalValue += marketValue;
+        totalCost += h.costBasis;
+        totalDayChange += dayChange;
+        if (h.category === 'Fixed Income') bondValue += marketValue;
+        else equityValue += marketValue;
+
+        return { ...h, marketValue, avgCost, totalGain, totalGainPct, dayChange, dayChangePct };
+      });
+
+      enriched.forEach(h => {
+        h.weight = totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0;
+      });
+
+      const totalGain = totalValue - totalCost;
+      const totalGainPct = totalCost > 0 ? (totalGain / totalCost) * 100 : 0;
+      const prevTotalValue = totalValue - totalDayChange;
+      const totalDayChangePct = prevTotalValue > 0 ? (totalDayChange / prevTotalValue) * 100 : 0;
+      const bondPct = totalValue > 0 ? (bondValue / totalValue) * 100 : 0;
+      const equityPct = totalValue > 0 ? (equityValue / totalValue) * 100 : 0;
+
+      return {
+        items: enriched,
+        totalValue,
+        totalCost,
+        totalGain,
+        totalGainPct,
+        totalDayChange,
+        totalDayChangePct,
+        bondPct,
+        equityPct
+      };
+    }
+
+    function renderDashboard(flashes = {}) {
+      const data = computeMetrics();
+
+      document.getElementById('kpiTotalValue').textContent = fmtCurrency(data.totalValue);
+      document.getElementById('kpiCostBasis').textContent = fmtCurrency(data.totalCost);
+
+      const gainEl = document.getElementById('kpiTotalGain');
+      const gainBadge = document.getElementById('kpiTotalGainBadge');
+      gainEl.textContent = fmtSignedCurrency(data.totalGain);
+      gainBadge.textContent = fmtPct(data.totalGainPct);
+      const gainPos = data.totalGain >= -0.001;
+      gainEl.className = `text-xl sm:text-2xl font-bold font-mono tabular-nums ${gainPos ? 'text-emerald-400' : 'text-rose-400'}`;
+      gainBadge.className = `px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold ${gainPos ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`;
+
+      const dayEl = document.getElementById('kpiDayGain');
+      const dayBadge = document.getElementById('kpiDayGainBadge');
+      dayEl.textContent = fmtSignedCurrency(data.totalDayChange);
+      dayBadge.textContent = fmtPct(data.totalDayChangePct);
+      const dayPos = data.totalDayChange >= -0.001;
+      dayEl.className = `text-xl sm:text-2xl font-bold font-mono tabular-nums ${dayPos ? 'text-emerald-400' : 'text-rose-400'}`;
+      dayBadge.className = `px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold ${dayPos ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`;
+
+      document.getElementById('kpiBondPct').textContent = data.bondPct.toFixed(1) + '%';
+      document.getElementById('kpiEquityPct').textContent = data.equityPct.toFixed(1) + '%';
+      document.getElementById('barBond').style.width = data.bondPct + '%';
+      document.getElementById('barEquity').style.width = data.equityPct + '%';
+      document.getElementById('lastUpdatedTime').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      let filtered = data.items.filter(item => activeFilter === 'ALL' || item.category === activeFilter);
+      filtered.sort((a, b) => {
+        const valA = a[sortState.key];
+        const valB = b[sortState.key];
+        if (typeof valA === 'string') {
+          return sortState.asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        return sortState.asc ? valA - valB : valB - valA;
+      });
+
+      const tbody = document.getElementById('holdingsTableBody');
+      tbody.innerHTML = filtered.map(h => {
+        const flashClass = flashes[h.symbol] === 'up' ? 'tick-up' : (flashes[h.symbol] === 'down' ? 'tick-down' : '');
+        const dayColor = h.dayChange >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const glColor = h.totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const catBadge = h.category === 'Fixed Income'
+          ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
+          : (h.category === 'Intl Equity' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20');
+
+        return `
+          <tr class="hover:bg-cardHover transition-colors ${flashClass}">
+            <td class="py-3 px-4 font-sans">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-white font-mono">${h.symbol}</span>
+              </div>
+              <div class="text-xs text-gray-400 truncate max-w-[140px] sm:max-w-[200px]">${h.name}</div>
+            </td>
+            <td class="widget-hide py-3 px-4 font-sans">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${catBadge}">${h.category}</span>
+            </td>
+            <td class="py-3 px-4 text-right text-gray-200">${h.shares.toFixed(2)}</td>
+            <td class="widget-hide py-3 px-4 text-right text-gray-400">${fmtCurrency(h.avgCost)}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="promptEditPrice('${h.symbol}')" class="text-white hover:text-indigo-400 underline decoration-gray-600 decoration-dotted underline-offset-4 cursor-pointer" title="Click to set live price">
+                ${fmtCurrency(h.price)}
+              </button>
+            </td>
+            <td class="widget-hide py-3 px-4 text-right ${dayColor}">
+              <div>${fmtSignedCurrency(h.dayChange)}</div>
+              <div class="text-[11px] opacity-80">${fmtPct(h.dayChangePct)}</div>
+            </td>
+            <td class="py-3 px-4 text-right font-semibold text-white">${fmtCurrency(h.marketValue)}</td>
+            <td class="py-3 px-4 text-right ${glColor}">
+              <div>${fmtSignedCurrency(h.totalGain)}</div>
+              <div class="text-[11px] opacity-80">${fmtPct(h.totalGainPct)}</div>
+            </td>
+            <td class="widget-hide py-3 px-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <span class="text-xs text-gray-300">${h.weight.toFixed(1)}%</span>
+                <div class="w-12 bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-indigo-500 h-full" style="width: ${Math.min(100, h.weight)}%"></div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderActivityLedger();
+      updateLineChart(data.totalValue);
+      updateAllocationChart();
+      localStorage.setItem('pulsefolio_holdings_v1', JSON.stringify(holdings));
+    }
+
+    function renderActivityLedger() {
+      const feed = document.getElementById('activityFeed');
+      feed.innerHTML = holdings.map(h => `
+        <div class="bg-gray-900/80 border border-gray-800 rounded-lg p-3 flex items-center justify-between">
+          <div>
+            <div class="font-mono font-bold text-indigo-400">${h.symbol} <span class="text-gray-400 font-normal">• ${h.shares.toFixed(2)} sh</span></div>
+            <div class="text-[11px] text-gray-500 mt-0.5">${h.date}</div>
+          </div>
+          <div class="font-mono font-semibold text-gray-200">${fmtCurrency(h.costBasis)}</div>
+        </div>
+      `).join('');
+    }
+
+    function initCharts() {
+      const ctxLine = document.getElementById('portfolioLineChart').getContext('2d');
+      const initialVal = computeMetrics().totalValue;
+      const now = new Date();
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 3000);
+        timeLabels.push(d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        priceHistory.push(Number((initialVal + (Math.random() - 0.5) * 0.08).toFixed(4)));
+      }
+      priceHistory[priceHistory.length - 1] = Number(initialVal.toFixed(4));
+
+      lineChart = new Chart(ctxLine, {
+        type: 'line',
+        data: {
+          labels: timeLabels,
+          datasets: [{
+            label: 'Portfolio Value ($)',
+            data: priceHistory,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.12)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            pointHoverRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#111827',
+              borderColor: '#374151',
+              borderWidth: 1,
+              callbacks: {
+                label: ctx => ` Value: $${Number(ctx.parsed.y).toFixed(2)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(31, 41, 55, 0.5)' },
+              ticks: { color: '#9ca3af', maxTicksLimit: 6, font: { family: 'JetBrains Mono', size: 10 } }
+            },
+            y: {
+              grid: { color: 'rgba(31, 41, 55, 0.5)' },
+              ticks: {
+                color: '#9ca3af',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: v => '$' + Number(v).toFixed(2)
+              }
+            }
+          }
+        }
+      });
+
+      const ctxDonut = document.getElementById('allocationDonutChart').getContext('2d');
+      donutChart = new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 0, hoverOffset: 6 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#111827',
+              borderColor: '#374151',
+              borderWidth: 1,
+              callbacks: {
+                label: ctx => ` ${ctx.label}: $${Number(ctx.parsed).toFixed(2)}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateLineChart(newVal) {
+      if (!lineChart) return;
+      const label = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      timeLabels.push(label);
+      priceHistory.push(Number(newVal.toFixed(4)));
+      if (timeLabels.length > 30) {
+        timeLabels.shift();
+        priceHistory.shift();
+      }
+      lineChart.update();
+    }
+
+    function resetPriceHistory() {
+      const currentVal = computeMetrics().totalValue;
+      timeLabels.length = 0;
+      priceHistory.length = 0;
+      timeLabels.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      priceHistory.push(Number(currentVal.toFixed(4)));
+      if (lineChart) lineChart.update();
+    }
+
+    function updateAllocationChart() {
+      if (!donutChart) return;
+      const mode = document.getElementById('allocationMode').value;
+      const data = computeMetrics();
+      const palette = ['#38bdf8', '#10b981', '#818cf8', '#f59e0b', '#f43f5e', '#a78bfa', '#34d399', '#60a5fa', '#fbbf24', '#fb7185'];
+
+      let labels = [];
+      let values = [];
+
+      if (mode === 'category') {
+        const groups = {};
+        data.items.forEach(i => { groups[i.category] = (groups[i.category] || 0) + i.marketValue; });
+        labels = Object.keys(groups);
+        values = Object.values(groups);
+      } else {
+        const sorted = [...data.items].sort((a, b) => b.marketValue - a.marketValue);
+        labels = sorted.map(i => i.symbol);
+        values = sorted.map(i => i.marketValue);
+      }
+
+      donutChart.data.labels = labels;
+      donutChart.data.datasets[0].data = values;
+      donutChart.data.datasets[0].backgroundColor = palette.slice(0, labels.length);
+      donutChart.update();
+
+      const total = values.reduce((a, b) => a + b, 0);
+      const legendEl = document.getElementById('allocationLegend');
+      legendEl.innerHTML = labels.map((lbl, idx) => {
+        const pct = total > 0 ? ((values[idx] / total) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="flex items-center justify-between truncate">
+            <div class="flex items-center gap-1.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${palette[idx % palette.length]}"></span>
+              <span class="text-gray-300 truncate">${lbl}</span>
+            </div>
+            <span class="font-mono text-gray-400 ml-1">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function runMarketTick() {
+      if (!isLive) return;
+
+      if (apiConfig.provider === 'finnhub' && apiConfig.key) {
+        await fetchFinnhubQuotes();
+        return;
+      }
+      if (apiConfig.provider === 'alphavantage' && apiConfig.key) {
+        await fetchAlphaVantageQuotes();
+        return;
+      }
+
+      const flashes = {};
+      holdings.forEach(h => {
+        const vol = h.category === 'Fixed Income' ? 0.0004 : (h.symbol === 'FUN' ? 0.0022 : 0.0014);
+        const deltaPct = (Math.random() - 0.495) * vol;
+        const oldPrice = h.price;
+        h.price = Math.max(0.01, Number((h.price * (1 + deltaPct)).toFixed(4)));
+        if (h.price > oldPrice) flashes[h.symbol] = 'up';
+        else if (h.price < oldPrice) flashes[h.symbol] = 'down';
+      });
+      renderDashboard(flashes);
+    }
+
+    async function fetchFinnhubQuotes() {
+      const flashes = {};
+      try {
+        await Promise.all(holdings.map(async h => {
+          const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(h.symbol)}&token=${encodeURIComponent(apiConfig.key)}`);
+          if (!res.ok) return;
+          const json = await res.json();
+          if (json && typeof json.c === 'number' && json.c > 0) {
+            if (json.c > h.price) flashes[h.symbol] = 'up';
+            else if (json.c < h.price) flashes[h.symbol] = 'down';
+            h.price = json.c;
+            if (json.pc && json.pc > 0) h.prevClose = json.pc;
+          }
+        }));
+        renderDashboard(flashes);
+      } catch (err) {
+        console.warn('Finnhub fetch error:', err);
+      }
+    }
+
+    async function fetchAlphaVantageQuotes() {
+      const flashes = {};
+      for (const h of holdings) {
+        try {
+          const res = await fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(h.symbol)}&apikey=${encodeURIComponent(apiConfig.key)}`);
+          const json = await res.json();
+          const quote = json['Global Quote'];
+          if (quote && quote['05. price']) {
+            const newP = parseFloat(quote['05. price']);
+            const prevP = parseFloat(quote['08. previous close']);
+            if (newP > h.price) flashes[h.symbol] = 'up';
+            else if (newP < h.price) flashes[h.symbol] = 'down';
+            h.price = newP;
+            if (!isNaN(prevP) && prevP > 0) h.prevClose = prevP;
+          }
+        } catch (e) {}
+      }
+      renderDashboard(flashes);
+    }
+
+    function startTickerLoop() {
+      if (tickInterval) clearInterval(tickInterval);
+      const intervalMs = apiConfig.provider === 'simulated' ? 2500 : 30000;
+      tickInterval = setInterval(runMarketTick, intervalMs);
+    }
+
+    function toggleLiveFeed() {
+      isLive = !isLive;
+      const badge = document.getElementById('liveBadge');
+      const dot = document.getElementById('liveDot');
+      const statusText = document.getElementById('liveStatusText');
+      const btnLabel = document.getElementById('toggleLiveLabel');
+
+      if (isLive) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
+        statusText.textContent = apiConfig.provider === 'simulated' ? 'Simulated Live' : `${apiConfig.provider.toUpperCase()} Live`;
+        btnLabel.textContent = 'Live: ON';
+        runMarketTick();
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        statusText.textContent = 'Feed Paused';
+        btnLabel.textContent = 'Live: OFF';
+      }
+    }
+
+    function toggleWidgetMode(forceState) {
+      const isWidget = typeof forceState === 'boolean'
+        ? forceState
+        : !document.body.classList.contains('widget-mode');
+      document.body.classList.toggle('widget-mode', isWidget);
+      document.getElementById('widgetToggleLabel').textContent = isWidget ? 'Full View' : 'Widget View';
+      fetchLiveNews();
+    }
+
+    function setFilter(cat) {
+      activeFilter = cat;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === cat) {
+          btn.className = 'filter-btn px-2.5 py-1 rounded bg-gray-800 text-white font-medium cursor-pointer';
+        } else {
+          btn.className = 'filter-btn px-2.5 py-1 rounded text-gray-400 hover:text-white cursor-pointer';
+        }
+      });
+      renderDashboard();
+    }
+
+    function sortTable(key) {
+      if (sortState.key === key) {
+        sortState.asc = !sortState.asc;
+      } else {
+        sortState.key = key;
+        sortState.asc = false;
+      }
+      renderDashboard();
+    }
+
+    function promptEditPrice(symbol) {
+      const h = holdings.find(item => item.symbol === symbol);
+      if (!h) return;
+      const input = prompt(`Enter current market price for ${symbol} ($):`, h.price.toFixed(2));
+      if (input !== null && !isNaN(parseFloat(input)) && parseFloat(input) > 0) {
+        const newPrice = parseFloat(input);
+        const dir = newPrice >= h.price ? 'up' : 'down';
+        h.price = newPrice;
+        renderDashboard({ [symbol]: dir });
+      }
+    }
+
+    function openTradeModal() { document.getElementById('tradeModal').classList.remove('hidden'); }
+    function closeTradeModal() { document.getElementById('tradeModal').classList.add('hidden'); }
+
+    function submitTrade(e) {
+      e.preventDefault();
+      const symbol = document.getElementById('tradeSymbol').value.trim().toUpperCase();
+      const category = document.getElementById('tradeCategory').value;
+      const name = document.getElementById('tradeName').value.trim() || `${symbol} Security`;
+      const shares = parseFloat(document.getElementById('tradeShares').value);
+      const totalCost = parseFloat(document.getElementById('tradeTotalCost').value);
+
+      if (!symbol || isNaN(shares) || isNaN(totalCost)) return;
+
+      const existing = holdings.find(h => h.symbol === symbol);
+      const impliedPrice = shares !== 0 ? Math.abs(totalCost / shares) : 10;
+
+      if (existing) {
+        existing.shares = Math.max(0, existing.shares + shares);
+        existing.costBasis = Math.max(0, existing.costBasis + totalCost);
+        if (impliedPrice > 0) existing.price = impliedPrice;
+        existing.date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        if (existing.shares === 0) {
+          holdings = holdings.filter(h => h.symbol !== symbol);
+        }
+      } else if (shares > 0) {
+        holdings.push({
+          symbol,
+          name,
+          category,
+          shares,
+          costBasis: totalCost,
+          price: impliedPrice,
+          prevClose: impliedPrice,
+          date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        });
+      }
+
+      closeTradeModal();
+      e.target.reset();
+      renderDashboard({ [symbol]: 'up' });
+    }
+
+    function resetToScreenshotDefaults() {
+      if (confirm('Reset all holdings and prices back to your Dec 10, 2026 screenshot values?')) {
+        holdings = structuredClone(INITIAL_HOLDINGS);
+        localStorage.removeItem('pulsefolio_holdings_v1');
+        resetPriceHistory();
+        renderDashboard();
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('apiProvider').value = apiConfig.provider;
+      document.getElementById('apiKeyInput').value = apiConfig.key;
+      document.getElementById('weatherMode').value = apiConfig.weatherMode || 'erie';
+      document.getElementById('apiTestStatus').classList.add('hidden');
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+    async function saveApiSettings() {
+      const provider = document.getElementById('apiProvider').value;
+      const key = document.getElementById('apiKeyInput').value.trim();
+      const weatherMode = document.getElementById('weatherMode').value;
+      const statusEl = document.getElementById('apiTestStatus');
+
+      apiConfig = { provider, key, weatherMode };
+      localStorage.setItem('pulsefolio_api_v1', JSON.stringify(apiConfig));
+
+      const statusText = document.getElementById('liveStatusText');
+      if (provider === 'simulated' || !key) {
+        statusText.textContent = 'Simulated Live';
+        fetchWeather();
+        fetchLiveNews();
+        closeSettingsModal();
+        startTickerLoop();
+        return;
+      }
+
+      statusEl.className = 'text-xs rounded-lg p-2.5 bg-indigo-500/10 text-indigo-300 border border-indigo-500/20';
+      statusEl.textContent = 'Syncing live quotes, weather & news...';
+      statusEl.classList.remove('hidden');
+
+      await Promise.all([runMarketTick(), fetchWeather(), fetchLiveNews()]);
+      statusText.textContent = `${provider.toUpperCase()} Live`;
+      startTickerLoop();
+      setTimeout(closeSettingsModal, 700);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (new URLSearchParams(window.location.search).get('widget') === '1') {
+        toggleWidgetMode(true);
+      }
+      initCharts();
+      renderDashboard();
+      fetchWeather();
+      fetchLiveNews();
+      if (apiConfig.provider !== 'simulated' && apiConfig.key) {
+        document.getElementById('liveStatusText').textContent = `${apiConfig.provider.toUpperCase()} Live`;
+        runMarketTick();
+      }
+      startTickerLoop();
+      // Refresh weather & headlines every 15 minutes
+      setInterval(() => { fetchWeather(); fetchLiveNews(); }, 900000);
+    });
+  </script>
+</body>
+</html>
